@@ -47,7 +47,7 @@ def to_wkt(crs, multiline=False):
     if hasattr(Qgis, "CrsWktVariant"):
         variant = Qgis.CrsWktVariant.Wkt2_2019
     else:
-        variant = QgsCoordinateReferenceSystem.WKT2_2019
+        variant = QgsCoordinateReferenceSystem.WktVariant.WKT2_2019
     return crs.toWkt(variant, multiline)
 
 
