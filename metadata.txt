@@ -1,0 +1,109 @@
+[general]
+; --- Название ---
+name=Import Coordinate Reference Systems
+name[en]=
+name[ru]=
+name[de]=
+name[fr]=
+name[es]=
+name[it]=
+name[zh]=
+name[kk]=
+name[pt_BR]=
+name[ja]=
+name[ko]=
+name[pl]=
+name[tr]=
+name[nl]=
+name[ro]=
+name[hu]=
+
+; --- Версии QGIS ---
+qgisMinimumVersion=3.28
+qgisMaximumVersion=4.99
+
+; --- Краткое описание ---
+description=
+description[en]=
+description[ru]=
+description[de]=
+description[fr]=
+description[es]=
+description[it]=
+description[zh]=
+description[kk]=
+description[pt_BR]=
+description[ja]=
+description[ko]=
+description[pl]=
+description[tr]=
+description[nl]=
+description[ro]=
+description[hu]=
+
+; --- Версия плагина ---
+version=0.0.0
+
+; --- Автор ---
+author=Shershavin D.
+email=dmshershavin@gmail.com
+
+; --- Категория ---
+category=Vector
+
+; --- Теги ---
+tags=
+tags[en]=
+tags[ru]=
+tags[de]=
+tags[fr]=
+tags[es]=
+tags[it]=
+tags[zh]=
+tags[kk]=
+tags[pt_BR]=
+tags[ja]=
+tags[ko]=
+tags[pl]=
+tags[tr]=
+tags[nl]=
+tags[ro]=
+tags[hu]=
+
+; --- Подробное описание ---
+about=
+about[en]=
+about[ru]=
+about[de]=
+about[fr]=P
+about[es]=
+about[it]=
+about[zh]=
+about[kk]=
+about[pt_BR]=
+about[ja]=
+about[ko]=
+about[pl]=
+about[tr]=
+about[nl]=
+about[ro]=
+about[hu]=
+
+; --- История версий ---
+changelog=<b>0.0.0</b> - ???
+
+; --- Ссылки ---
+repository=https://github.com/KybApp/kyb_crs_import.git
+tracker=https://github.com/KybApp/kyb_crs_import/issues
+homepage=https://github.com/KybApp/kyb_crs_import
+
+; --- Статус ---
+experimental=False
+deprecated=False
+
+; --- Лицензия ---
+license=GNU General Public License v3.0
+
+; --- Авторские права ---
+copyright=2026, Shershavin D.
+

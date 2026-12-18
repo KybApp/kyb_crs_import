@@ -1,0 +1,23 @@
+# Служебные файлы Git и GitHub — не нужны в архиве плагина
+.github/ export-ignore
+.gitignore export-ignore
+.gitattributes export-ignore
+tests/ export-ignore
+.pre-commit-config.yaml export-ignore
+
+# Python-мусор
+__pycache__/ export-ignore
+**/__pycache__/ export-ignore
+*.pyc export-ignore
+
+# Документация для разработчиков
+CONTRIBUTING.md export-ignore
+docs/ export-ignore
+
+# Локализация — служебные файлы сборки
+build_i18n.py export-ignore
+translations_data.py export-ignore
+i18n/strings_to_translate.txt export-ignore
+i18n/missing_strings.txt export-ignore
+i18n/plugin_translation.pro export-ignore
+pyproject.toml export-ignore
