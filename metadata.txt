@@ -42,7 +42,7 @@ description[ro]=
 description[hu]=
 
 ; --- Версия плагина ---
-version=0.1.0
+version=0.2.0
 
 ; --- Автор ---
 author=Shershavin D.
@@ -90,7 +90,7 @@ about[ro]=
 about[hu]=
 
 ; --- История версий ---
-changelog=<b>0.1.0</b> - Added selective CSV/WKT import, duplicate checks and a text report for skipped systems.
+changelog=<b>0.2.0</b> - Added progress, sorting, adjustable columns and group selection.
 
 ; --- Ссылки ---
 repository=https://github.com/KybApp/kyb_crs_import.git

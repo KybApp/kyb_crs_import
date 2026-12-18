@@ -41,6 +41,10 @@ def is_crs(crs):
 
 
 def read_entries(path):
+    return finish_steps(read_steps(path))
+
+
+def read_steps(path):
     with path.open(encoding="utf-8-sig", newline="") as stream:
         header_line = stream.readline()
         if not header_line.strip():
@@ -97,6 +101,7 @@ def read_entries(path):
                         row[columns["ogcwkt"]].strip(),
                     )
                 )
+                yield "read", 0, 0
         except csv.Error as error:
             raise CsvStructureError(
                 _t(
@@ -173,9 +178,24 @@ def compare_definition(definition, saved_spatial_refs):
 
 
 def import_entries(entries, registry=None):
+    return finish_steps(import_steps(tuple(entries), registry))
+
+
+def finish_steps(steps):
+    while True:
+        try:
+            next(steps)
+        except StopIteration as finished:
+            return finished.value
+
+
+def import_steps(entries, registry=None):
+    """Yield phase and completed/total counts, then return the import result."""
     if registry is None:
         registry = QgsApplication.coordinateReferenceSystemRegistry()
 
+    total = len(entries)
+    yield "prepare", 0, total
     names = set()
     definitions = set()
     for item in registry.userCrsList():
@@ -185,12 +205,18 @@ def import_entries(entries, registry=None):
 
     # Resolve against the current QGIS database before writing. Each write
     # invalidates QGIS's CRS cache and would make the next lookup scan it again.
-    prepared = [(entry, entry.crs()) for entry in entries]
+    prepared = []
+    for index, entry in enumerate(entries, 1):
+        prepared.append((entry, entry.crs()))
+        yield "prepare", index, total
+
     saved_spatial_refs = []
     result = ImportResult(0, [])
-    for entry, crs in prepared:
+    yield "import", 0, total
+    for index, (entry, crs) in enumerate(prepared, 1):
         name = entry.name.casefold()
         definition = crs.toWkt() if is_crs(crs) else ""
+        reason = None
         if not name or not definition:
             reason = Reason.INVALID
         elif crs.authid() or definition in definitions:
@@ -212,7 +238,8 @@ def import_entries(entries, registry=None):
                 names.add(name)
                 definitions.add(definition)
                 saved_spatial_refs.append(spatial_ref)
-                continue
-        result.skipped.append(Skipped(entry, reason))
+        if reason is not None:
+            result.skipped.append(Skipped(entry, reason))
+        yield "import", index, total
 
     return result

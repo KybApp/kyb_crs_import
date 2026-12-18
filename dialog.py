@@ -1,8 +1,8 @@
 from pathlib import Path
 
-from qgis.PyQt.QtCore import Qt, pyqtSignal
+from qgis.PyQt.QtCore import QCollator, QElapsedTimer, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtWidgets import (
-    QApplication,
+    QAbstractItemView,
     QDialog,
     QFileDialog,
     QFrame,
@@ -10,13 +10,14 @@ from qgis.PyQt.QtWidgets import (
     QHeaderView,
     QLabel,
     QMessageBox,
+    QProgressBar,
     QPushButton,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
 )
 
-from .importer import CsvStructureError, _t, import_entries, read_entries
+from .importer import CsvStructureError, _t, import_steps, read_steps
 
 
 class CsvDropZone(QFrame):
@@ -49,18 +50,67 @@ class CsvDropZone(QFrame):
         return None
 
     def dragEnterEvent(self, event):
-        if self._csv_path(event):
+        if self.isEnabled() and self._csv_path(event):
             event.acceptProposedAction()
         else:
             event.ignore()
 
     def dropEvent(self, event):
         path = self._csv_path(event)
-        if path:
+        if self.isEnabled() and path:
             event.acceptProposedAction()
             self.file_dropped.emit(path)
         else:
             event.ignore()
+
+
+class CrsItem(QTreeWidgetItem):
+    def __init__(self, name, epsg):
+        super().__init__([name, epsg])
+        try:
+            self.epsg_key = (0, int(epsg))
+        except ValueError:
+            self.epsg_key = (1, epsg.casefold()) if epsg else (2, "")
+
+    def __lt__(self, other):
+        table = self.treeWidget()
+        if table.sortColumn() == 1:
+            return self.epsg_key < other.epsg_key
+        return table.collator.compare(self.text(0), other.text(0)) < 0
+
+
+class CrsTable(QTreeWidget):
+    toggle_selected = pyqtSignal()
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.collator = QCollator()
+        self.collator.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+        self.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
+        self.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.setColumnCount(2)
+        self.setHeaderLabels([_t("Имя СК"), _t("EPSG")])
+        self.setRootIsDecorated(False)
+        self.setAlternatingRowColors(True)
+        self.setUniformRowHeights(True)
+        header = self.header()
+        header.setStretchLastSection(False)
+        header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        header.resizeSection(0, 520)
+        header.resizeSection(1, 110)
+        header.setSortIndicator(0, Qt.SortOrder.AscendingOrder)
+        self.setSortingEnabled(True)
+
+    def keyPressEvent(self, event):
+        if (
+            event.key() == Qt.Key.Key_Space
+            and event.modifiers() == Qt.KeyboardModifier.NoModifier
+        ):
+            if not event.isAutoRepeat():
+                self.toggle_selected.emit()
+            event.accept()
+            return
+        super().keyPressEvent(event)
 
 
 class ImportDialog(QDialog):
@@ -70,21 +120,19 @@ class ImportDialog(QDialog):
         self.resize(720, 520)
         self._source = None
         self._eligible = []
+        self._job = None
+        self._timer = QTimer(self)
+        self._timer.setSingleShot(True)
+        self._timer.timeout.connect(self.advance_job)
 
         self.drop_zone = CsvDropZone(self)
         self.drop_zone.browse_button.clicked.connect(self.browse)
         self.drop_zone.file_dropped.connect(self.load_file)
 
-        self.table = QTreeWidget(self)
-        self.table.setColumnCount(2)
-        self.table.setHeaderLabels([_t("Имя СК"), _t("EPSG")])
-        self.table.setRootIsDecorated(False)
-        self.table.setAlternatingRowColors(True)
-        self.table.setUniformRowHeights(True)
-        header = self.table.header()
-        header.setStretchLastSection(False)
-        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        header.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
+        self.progress = QProgressBar(self)
+        self.progress.hide()
+        self.table = CrsTable(self)
+        self.table.toggle_selected.connect(self.toggle_selected_marks)
         self.table.itemChanged.connect(self.update_buttons)
 
         self.status = QLabel(self)
@@ -106,6 +154,7 @@ class ImportDialog(QDialog):
         buttons.addWidget(self.import_button)
         layout = QVBoxLayout(self)
         layout.addWidget(self.drop_zone)
+        layout.addWidget(self.progress)
         layout.addWidget(self.table, 1)
         layout.addWidget(self.status)
         layout.addLayout(buttons)
@@ -120,63 +169,82 @@ class ImportDialog(QDialog):
             self.load_file(path)
 
     def load_file(self, path):
+        if self._job is not None:
+            return
         self._source = None
         self._eligible.clear()
         self.table.clear()
         self.status.clear()
-        self.update_buttons()
-
         source = Path(path).absolute()
-        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
-        try:
-            entries = read_entries(source)
-            errors = [entry.validation_error() for entry in entries]
-        except CsvStructureError as error:
+        self.start_job(
+            self.load_steps(source), "read", self.finish_load, self.show_load_error
+        )
+
+    def load_steps(self, source):
+        entries = yield from read_steps(source)
+        items = []
+        eligible = []
+        yield "validate", 0, len(entries)
+        for index, entry in enumerate(entries, 1):
+            error = entry.validation_error()
+            item = CrsItem(entry.name or _t("Без имени"), entry.epsg)
+            item.setCheckState(0, Qt.CheckState.Unchecked)
+            if error:
+                tooltip = _t("Строка {line}: {reason}").format(
+                    line=entry.line, reason=error
+                )
+                for column in (0, 1):
+                    item.setToolTip(column, tooltip)
+                item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsUserCheckable)
+            else:
+                eligible.append((item, entry))
+            items.append(item)
+            yield "validate", index, len(entries)
+        return source, items, eligible
+
+    def show_load_error(self, error):
+        if isinstance(error, CsvStructureError):
             message = _t("Некорректная структура CSV: {reason}").format(reason=error)
-        except UnicodeError:
+        elif isinstance(error, UnicodeError):
             message = _t("Не удалось прочитать CSV: ожидается кодировка UTF-8.")
-        except OSError as error:
-            message = _t("Не удалось открыть CSV: {reason}").format(reason=error)
         else:
-            message = ""
-        finally:
-            QApplication.restoreOverrideCursor()
-        if message:
-            self.show_message(_t("CSV не загружен"), message)
-            return
+            message = _t("Не удалось загрузить CSV: {reason}").format(reason=error)
+        self.show_message(_t("CSV не загружен"), message)
 
+    def finish_load(self, result):
+        source, items, self._eligible = result
         self._source = source
-        self.table.blockSignals(True)
-        try:
-            for entry, error in zip(entries, errors, strict=True):
-                item = QTreeWidgetItem([entry.name or _t("Без имени"), entry.epsg])
-                item.setCheckState(0, Qt.CheckState.Unchecked)
-                if error:
-                    tooltip = _t("Строка {line}: {reason}").format(
-                        line=entry.line, reason=error
-                    )
-                    for column in (0, 1):
-                        item.setToolTip(column, tooltip)
-                    item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsUserCheckable)
-                else:
-                    self._eligible.append((item, entry))
-                self.table.addTopLevelItem(item)
-        finally:
-            self.table.blockSignals(False)
-
+        self.table.addTopLevelItems(items)
         self.status.setText(
             _t("{file} — записей: {total}, недоступно для выбора: {invalid}").format(
                 file=source.name,
-                total=len(entries),
-                invalid=len(entries) - len(self._eligible),
+                total=len(items),
+                invalid=len(items) - len(self._eligible),
             )
         )
         self.update_buttons()
 
-    def set_marks(self, state):
+    def toggle_selected_marks(self):
+        items = [
+            item
+            for item in self.table.selectedItems()
+            if item.flags() & Qt.ItemFlag.ItemIsUserCheckable
+        ]
+        if not items:
+            return
+        state = (
+            Qt.CheckState.Unchecked
+            if all(item.checkState(0) == Qt.CheckState.Checked for item in items)
+            else Qt.CheckState.Checked
+        )
+        self.set_marks(state, items)
+
+    def set_marks(self, state, items=None):
+        if items is None:
+            items = (item for item, _ in self._eligible)
         self.table.blockSignals(True)
         try:
-            for item, _ in self._eligible:
+            for item in items:
                 item.setCheckState(0, state)
         finally:
             self.table.blockSignals(False)
@@ -186,11 +254,14 @@ class ImportDialog(QDialog):
         marked = sum(
             item.checkState(0) == Qt.CheckState.Checked for item, _ in self._eligible
         )
-        self.mark_button.setEnabled(marked < len(self._eligible))
-        self.clear_button.setEnabled(marked > 0)
-        self.import_button.setEnabled(marked > 0)
+        idle = self._job is None
+        self.mark_button.setEnabled(idle and marked < len(self._eligible))
+        self.clear_button.setEnabled(idle and marked > 0)
+        self.import_button.setEnabled(idle and marked > 0)
 
     def run_import(self):
+        if self._job is not None:
+            return
         selected = [
             entry
             for item, entry in self._eligible
@@ -199,11 +270,22 @@ class ImportDialog(QDialog):
         if not selected:
             return
 
-        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
-        try:
-            result = import_entries(selected)
-        finally:
-            QApplication.restoreOverrideCursor()
+        self.start_job(
+            import_steps(selected),
+            "prepare",
+            self.finish_import,
+            self.show_import_error,
+        )
+
+    def show_import_error(self, error):
+        self.show_message(
+            _t("Импорт прерван"),
+            _t(
+                "Не удалось завершить импорт: {reason}. Уже добавленные системы сохранены."
+            ).format(reason=error),
+        )
+
+    def finish_import(self, result):
         self.set_marks(Qt.CheckState.Unchecked)
 
         message = result.summary()
@@ -215,6 +297,80 @@ class ImportDialog(QDialog):
             _t("Импорт завершён"), message, offer_report=bool(result.skipped)
         ):
             self.save_report(result)
+
+    def start_job(self, steps, phase, on_done, on_error):
+        self._job = (steps, on_done, on_error)
+        self._idle_status = self.status.text()
+        self.drop_zone.setEnabled(False)
+        self.table.setEnabled(False)
+        self.update_buttons()
+        self.update_progress(phase, 0, 0)
+        self.progress.show()
+        self._timer.start(1)
+
+    def advance_job(self):
+        steps, on_done, on_error = self._job
+        clock = QElapsedTimer()
+        clock.start()
+        current = None
+        try:
+            while clock.elapsed() < 16:
+                current = next(steps)
+                _, count, total = current
+                if total and count in (0, total):
+                    break  # Allow Qt to paint the phase boundary.
+        except StopIteration as finished:
+            self.end_job()
+            on_done(finished.value)
+            return
+        except Exception as error:
+            self.end_job()
+            on_error(error)
+            return
+        if current is not None:
+            self.update_progress(*current)
+        self._timer.start(1)
+
+    def update_progress(self, phase, count, total):
+        if phase == "read":
+            label = _t("Чтение CSV…")
+        elif phase == "validate":
+            label = _t("Проверка систем: {count} из {total}")
+        elif phase == "prepare":
+            label = (
+                _t("Проверка совпадений: {count} из {total}")
+                if total
+                else _t("Проверка совпадений…")
+            )
+        else:
+            label = _t("Импорт: обработано {count} из {total}")
+        if self.progress.maximum() != total:
+            self.progress.setRange(0, total)
+        self.progress.setFormat(label.format(count=count, total=total))
+        # Native styles may hide the format text in indeterminate mode.
+        if total:
+            self.progress.setValue(count)
+            self.status.setText(self._idle_status)
+        else:
+            self.status.setText(label)
+
+    def end_job(self):
+        self._job = None
+        self.progress.hide()
+        self.drop_zone.setEnabled(True)
+        self.table.setEnabled(True)
+        self.status.setText(self._idle_status)
+        self.update_buttons()
+
+    def done(self, result):
+        if self._job is None:
+            super().done(result)
+
+    def closeEvent(self, event):
+        if self._job is None:
+            super().closeEvent(event)
+        else:
+            event.ignore()
 
     def show_message(self, title, text, offer_report=False):
         box = QMessageBox(self)

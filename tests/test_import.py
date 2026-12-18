@@ -5,12 +5,14 @@ import tempfile
 import unittest
 from importlib import import_module
 from pathlib import Path
+from time import monotonic
 from types import SimpleNamespace
 from unittest.mock import patch
 
 from qgis.core import Qgis, QgsApplication, QgsCoordinateReferenceSystem
-from qgis.PyQt.QtCore import QMimeData, QPoint, QPointF, Qt, QUrl
-from qgis.PyQt.QtGui import QDragEnterEvent, QDropEvent
+from qgis.PyQt.QtCore import QEvent, QMimeData, QPoint, QPointF, Qt, QUrl
+from qgis.PyQt.QtGui import QDragEnterEvent, QDropEvent, QMouseEvent
+from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import QFileDialog, QMainWindow
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -114,6 +116,15 @@ class ImportTests(unittest.TestCase):
         result = logic.import_entries([entry], registry)
         self.assertEqual(result.skipped[0].reason, logic.Reason.SAVE_FAILED)
 
+    def wait_for_dialog(self, dialog, timeout=20):
+        deadline = monotonic() + timeout
+        while dialog._job is not None and monotonic() < deadline:
+            QTest.qWait(5)
+        self.assertIsNone(dialog._job)
+        self.assertTrue(dialog.progress.isHidden())
+        self.assertTrue(dialog.drop_zone.isEnabled())
+        self.assertTrue(dialog.table.isEnabled())
+
     def test_dialog(self):
         self.write_csv([
             ("Местная СК", "", "123", self.custom_wkt),
@@ -125,6 +136,11 @@ class ImportTests(unittest.TestCase):
         self.assertGreaterEqual(dialog.drop_zone.minimumHeight(), 3 * dialog.drop_zone.fontMetrics().lineSpacing())
         with patch.object(QFileDialog, "getOpenFileName", return_value=(str(self.source), "")):
             dialog.drop_zone.browse_button.click()
+        self.assertFalse(dialog.progress.isHidden())
+        self.assertEqual(dialog.progress.maximum(), 0)
+        self.assertFalse(dialog.drop_zone.isEnabled())
+        self.assertFalse(dialog.close())
+        self.wait_for_dialog(dialog)
         self.assertEqual(dialog.table.topLevelItemCount(), 3)
         self.assertFalse(dialog.import_button.isEnabled())
         mime = QMimeData()
@@ -136,6 +152,8 @@ class ImportTests(unittest.TestCase):
         drop = QDropEvent(QPointF(1, 1), *args)
         dialog.drop_zone.dropEvent(drop)
         self.assertTrue(drop.isAccepted())
+        self.wait_for_dialog(dialog)
+        dialog.table.sortItems(1, Qt.SortOrder.AscendingOrder)
         self.assertEqual(dialog.table.topLevelItem(0).text(1), "123")
         dialog.mark_button.click()
         self.assertTrue(dialog.import_button.isEnabled())
@@ -147,13 +165,86 @@ class ImportTests(unittest.TestCase):
         with (patch.object(dialog, "show_message", return_value=True) as message,
               patch.object(QFileDialog, "getSaveFileName", return_value=(str(report), ""))):
             dialog.import_button.click()
+            self.assertFalse(dialog.progress.isHidden())
+            self.assertFalse(dialog.import_button.isEnabled())
+            self.wait_for_dialog(dialog)
         self.assertTrue(message.call_args.kwargs["offer_report"])
         self.assertIn("Повтор", report.read_text(encoding="utf-8"))
         self.source.write_text("Unexpected;Header\n", encoding="utf-8")
         with patch.object(dialog, "show_message") as message:
             dialog.load_file(self.source)
+            self.wait_for_dialog(dialog)
         self.assertIn("Некорректная структура CSV", message.call_args.args[1])
         self.assertEqual(dialog.table.topLevelItemCount(), 0)
+
+    def test_table_sort_resize_and_group_marks(self):
+        self.write_csv([
+            ("Delta", "", "32601", self.custom_wkt),
+            ("Beta", "", "4326", self.custom_wkt),
+            ("Alpha", "", "32", self.custom_wkt),
+            ("Gamma", "", "5000", "bad"),
+        ])
+        dialog = gui.ImportDialog()
+        self.addCleanup(dialog.close)
+        dialog.show()
+        dialog.load_file(self.source)
+        self.wait_for_dialog(dialog)
+        table = dialog.table
+        header = table.header()
+        alpha = table.topLevelItem(0)
+        self.assertEqual(alpha.text(0), "Alpha")
+        alpha.setCheckState(0, Qt.CheckState.Checked)
+
+        def click_header(column):
+            position = QPoint(header.sectionViewportPosition(column) + 25, header.height() // 2)
+            QTest.mouseClick(header.viewport(), Qt.MouseButton.LeftButton, pos=position)
+
+        def ordered_epsg():
+            return [table.topLevelItem(row).text(1) for row in range(4)]
+
+        click_header(1)
+        order = ordered_epsg()
+        expected = ["32", "4326", "5000", "32601"]
+        self.assertIn(order, [expected, expected[::-1]])
+        click_header(1)
+        self.assertEqual(ordered_epsg(), order[::-1])
+        self.assertEqual(alpha.checkState(0), Qt.CheckState.Checked)
+        self.assertTrue(dialog.import_button.isEnabled())
+        for column in (0, 1):
+            old_width = header.sectionSize(column)
+            boundary = header.sectionViewportPosition(column) + old_width - 1
+            position = QPoint(boundary, header.height() // 2)
+            QTest.mousePress(header.viewport(), Qt.MouseButton.LeftButton, pos=position)
+            target = position + QPoint(15, 0)
+            self.app.sendEvent(header.viewport(), QMouseEvent(
+                QEvent.Type.MouseMove, QPointF(target), QPointF(header.viewport().mapToGlobal(target)),
+                Qt.MouseButton.NoButton, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+            ))
+            QTest.mouseRelease(header.viewport(), Qt.MouseButton.LeftButton, pos=target)
+            self.assertGreater(header.sectionSize(column), old_width)
+
+        dialog.clear_button.click()
+        table.sortItems(1, Qt.SortOrder.AscendingOrder)
+
+        def click_row(row, modifiers=Qt.KeyboardModifier.NoModifier):
+            center = table.visualItemRect(table.topLevelItem(row)).center()
+            QTest.mouseClick(table.viewport(), Qt.MouseButton.LeftButton, modifiers, center)
+
+        click_row(0)
+        click_row(3, Qt.KeyboardModifier.ControlModifier)
+        self.assertEqual({item.text(0) for item in table.selectedItems()}, {"Alpha", "Delta"})
+        self.assertFalse(dialog.import_button.isEnabled())
+        QTest.keyClick(table, Qt.Key.Key_Space)
+        self.assertTrue(dialog.import_button.isEnabled())
+        QTest.keyClick(table, Qt.Key.Key_Space)
+        self.assertFalse(dialog.import_button.isEnabled())
+        click_row(0)
+        click_row(2, Qt.KeyboardModifier.ShiftModifier)
+        self.assertEqual({item.text(0) for item in table.selectedItems()}, {"Alpha", "Beta", "Gamma"})
+        QTest.keyClick(table, Qt.Key.Key_Space)
+        self.assertEqual([item.text(0) for row in range(4) if
+                          (item := table.topLevelItem(row)).checkState(0) == Qt.CheckState.Checked],
+                         ["Alpha", "Beta"])
 
     def test_plugin_lifecycle(self):
         window = QMainWindow()
@@ -175,12 +266,23 @@ class ImportTests(unittest.TestCase):
         source = ROOT / "data" / "BaseCoordSysFromOpenSourceForQGIS.csv"
         if not source.is_file():
             self.skipTest("Local CSV sample is not in the repository")
-        entries = logic.read_entries(source)
-        self.assertEqual(len(entries), 562)
-        valid = [entry for entry in entries if not entry.validation_error()]
-        print(f"Sample validation: {len(valid)} valid", flush=True)
-        result = logic.import_entries(valid)
+        dialog = gui.ImportDialog()
+        self.addCleanup(dialog.close)
+        values = []
+        dialog.progress.valueChanged.connect(values.append)
+        dialog.load_file(source)
+        self.wait_for_dialog(dialog, timeout=300)
+        self.assertEqual(dialog.table.topLevelItemCount(), 562)
+        valid = [entry for _, entry in dialog._eligible]
+        self.assertTrue(any(0 < value < 562 for value in values))
+        values.clear()
+        dialog.mark_button.click()
+        with patch.object(dialog, "finish_import", wraps=dialog.finish_import) as finished, patch.object(dialog, "show_message", return_value=False):
+            dialog.import_button.click()
+            self.wait_for_dialog(dialog, timeout=300)
+            result = finished.call_args.args[0]
         print(f"Sample: {len(valid)} valid, {result.added} added, {len(result.skipped)} skipped", flush=True)
+        self.assertTrue(any(0 < value < len(valid) for value in values))
         self.assertGreater(result.added, 0)
         self.assertEqual(len(valid), result.added + len(result.skipped))
         self.assertEqual(logic.import_entries(valid).added, 0)
