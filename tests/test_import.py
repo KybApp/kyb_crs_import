@@ -40,6 +40,13 @@ class ImportTests(unittest.TestCase):
         assert Path(cls.app.qgisUserDatabaseFilePath()).resolve().is_relative_to(
             Path(cls.profile.name).resolve()
         ), f"Not an isolated QGIS profile: {cls.app.qgisUserDatabaseFilePath()}"
+        # Initialize the user database as the QGIS desktop application does.
+        result = cls.app.createDatabase()
+        if isinstance(result, tuple):
+            created, message = result
+            assert created, message
+        else:
+            assert result, "Could not initialize the user database"
         cls.registry = cls.app.coordinateReferenceSystemRegistry()
 
     def setUp(self):
@@ -59,10 +66,11 @@ class ImportTests(unittest.TestCase):
 
     @staticmethod
     def custom_definition(offset):
-        return QgsCoordinateReferenceSystem.fromProj(
+        crs = QgsCoordinateReferenceSystem.fromProj(
             f"+proj=tmerc +lat_0=0 +lon_0=27.123 +k=1 +x_0={offset} "
             "+y_0=0 +ellps=GRS80 +units=m +no_defs"
-        ).toWkt(Qgis.CrsWktVariant.Wkt2_2019, True)
+        )
+        return logic.to_wkt(crs, multiline=True)
 
     def write_csv(self, rows, delimiter=";"):
         with self.source.open("w", encoding="utf-8-sig", newline="") as stream:
@@ -91,6 +99,13 @@ class ImportTests(unittest.TestCase):
                 with self.assertRaises(logic.CsvStructureError):
                     logic.read_entries(self.source)
 
+    def test_non_crs_wkt_is_rejected(self):
+        entry = logic.Entry(2, "Operation", "", 'CONVERSION["Identity",METHOD["Affine parametric transformation",ID["EPSG",9624]]]')
+        self.assertTrue(entry.validation_error())
+        result = logic.import_entries([entry])
+        self.assertEqual(result.skipped[0].reason, logic.Reason.INVALID)
+        self.assertEqual(self.registry.userCrsList(), [])
+
     def test_import_and_report(self):
         builtin = QgsCoordinateReferenceSystem("EPSG:4326").toWkt()
         variants = self.custom_definition(112346), self.custom_definition(112347)
@@ -106,7 +121,7 @@ class ImportTests(unittest.TestCase):
         entries = logic.read_entries(self.source)
         self.assertEqual(self.registry.userCrsList(), [])
         result = logic.import_entries(entries)
-        self.assertEqual(result.added, 2)
+        self.assertEqual(result.added, 2, [(x.entry.name, x.reason, x.entry.crs().authid()) for x in result.skipped])
         self.assertEqual([x.reason for x in result.skipped], [
             logic.Reason.DUPLICATE, logic.Reason.NAME_CONFLICT, logic.Reason.DUPLICATE,
         ])
@@ -288,10 +303,10 @@ class ImportTests(unittest.TestCase):
                     self.assertEqual(fields(source), fields(translated), source)
 
     def test_help_opens_packaged_example(self):
-        settings = QgsSettings()
         for locale, button, help_title in [("ru_RU", "Справка", "Справка"), ("de_DE", "Hilfe", "Help"), ("pt_BR", "Ajuda", "Help"), ("sv_SE", "Help", "Help")]:
-            with self.subTest(locale=locale):
-                settings.setValue("locale/userLocale", locale)
+            # Simulate a fresh QGIS session for each interface language.
+            with self.subTest(locale=locale), patch.object(i18n, "QgsSettings") as settings:
+                settings.return_value.value.return_value = locale
                 dialog = gui.ImportDialog()
                 self.addCleanup(dialog.close)
                 self.assertEqual(dialog.help_button.text(), button)

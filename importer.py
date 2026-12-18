@@ -1,5 +1,6 @@
 import csv
 from collections import Counter
+from contextlib import nullcontext
 from dataclasses import dataclass
 from enum import Enum
 
@@ -34,7 +35,20 @@ class Entry:
 
 
 def is_crs(crs):
-    return crs.isValid() and crs.type() != Qgis.CrsType.Unknown
+    if not crs.isValid():
+        return False
+    if hasattr(crs, "type") and crs.type() == Qgis.CrsType.Unknown:
+        return False
+    # QGIS can accept coordinate operations in fromWkt(); GDAL requires a CRS.
+    return compare_definition(to_wkt(crs), ())[0] is not None
+
+
+def to_wkt(crs, multiline=False):
+    if hasattr(Qgis, "CrsWktVariant"):
+        variant = Qgis.CrsWktVariant.Wkt2_2019
+    else:
+        variant = QgsCoordinateReferenceSystem.WKT2_2019
+    return crs.toWkt(variant, multiline)
 
 
 def read_entries(path):
@@ -161,11 +175,16 @@ class ImportResult:
 
 
 def compare_definition(definition, saved_spatial_refs):
-    # GDAL ships with QGIS. Keep native axis order and disregard cosmetic WKT
-    # differences. Restore the host application's exception mode afterwards.
-    with osr.ExceptionMgr(useExceptions=False):
+    if not definition:
+        return None, False
+    # Older GDAL has no scoped exception mode. Leave its settings untouched.
+    manager = getattr(osr, "ExceptionMgr", None)
+    with manager(useExceptions=False) if manager else nullcontext():
         spatial_ref = osr.SpatialReference()
-        if spatial_ref.ImportFromWkt(definition) != 0:
+        try:
+            if spatial_ref.ImportFromWkt(definition) != 0:
+                return None, False
+        except RuntimeError:
             return None, False
         duplicate = any(
             spatial_ref.IsSame(ref, ["CRITERION=EQUIVALENT"])
@@ -198,7 +217,7 @@ def import_steps(entries, registry=None):
     for item in registry.userCrsList():
         names.add(item.name.strip().casefold())
         if is_crs(item.crs):
-            definitions.add(item.crs.toWkt())
+            definitions.add(to_wkt(item.crs))
 
     # Resolve against the current QGIS database before writing. Each write
     # invalidates QGIS's CRS cache and would make the next lookup scan it again.
@@ -212,7 +231,7 @@ def import_steps(entries, registry=None):
     yield "import", 0, total
     for index, (entry, crs) in enumerate(prepared, 1):
         name = entry.name.casefold()
-        definition = crs.toWkt() if is_crs(crs) else ""
+        definition = to_wkt(crs) if is_crs(crs) else ""
         reason = None
         if not name or not definition:
             reason = Reason.INVALID

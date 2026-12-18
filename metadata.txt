@@ -19,7 +19,7 @@ name[ro]=Importă sisteme de coordonate
 name[hu]=Vetületi rendszerek importálása
 
 ; --- Версии QGIS ---
-qgisMinimumVersion=3.44
+qgisMinimumVersion=3.28
 qgisMaximumVersion=4.99
 
 ; --- Краткое описание ---
@@ -42,7 +42,7 @@ description[ro]=Importă sisteme de coordonate personalizate din fișiere CSV cu
 description[hu]=Egyéni vetületi rendszereket importál WKT-definíciókat tartalmazó CSV-fájlokból.
 
 ; --- Версия плагина ---
-version=1.1.0
+version=1.2.0
 
 ; --- Автор ---
 author=Shershavin D.
@@ -90,7 +90,7 @@ about[ro]=Deschideți sau trageți un fișier CSV, bifați sistemele dorite și 
 about[hu]=Nyisson meg vagy húzzon be egy CSV-fájlt, jelölje be a kívánt rendszereket, majd importálja a hiányzó definíciókat az aktív QGIS-profilba.
 
 ; --- История версий ---
-changelog=<b>1.1.0</b> - Expanded HTML help, system link for the CSV example and localized plugin metadata.
+changelog=<b>1.2.0</b> - Added support for QGIS 3.28 through 4.99.
 
 ; --- Ссылки ---
 repository=https://github.com/KybApp/kyb_crs_import.git
