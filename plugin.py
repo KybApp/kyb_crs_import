@@ -1,7 +1,7 @@
 from qgis.PyQt.QtCore import QT_VERSION
 
 from .dialog import ImportDialog
-from .importer import _t
+from .localization import _t
 
 if QT_VERSION >= 0x060000:
     from qgis.PyQt.QtGui import QAction

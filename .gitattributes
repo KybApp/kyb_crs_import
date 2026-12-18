@@ -1,8 +1,8 @@
 # Служебные файлы Git и GitHub — не нужны в архиве плагина
-.github/ export-ignore
+/.github export-ignore
 .gitignore export-ignore
 .gitattributes export-ignore
-tests/ export-ignore
+/tests export-ignore
 .pre-commit-config.yaml export-ignore
 
 # Python-мусор
@@ -20,4 +20,9 @@ translations_data.py export-ignore
 i18n/strings_to_translate.txt export-ignore
 i18n/missing_strings.txt export-ignore
 i18n/plugin_translation.pro export-ignore
+i18n/*.qm export-ignore
 pyproject.toml export-ignore
+
+# В поставку входит только небольшой пример CSV
+data/Example.csv -text whitespace=cr-at-eol
+data/BaseCoordSysFromOpenSourceForQGIS.csv export-ignore

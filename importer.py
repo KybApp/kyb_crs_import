@@ -5,11 +5,8 @@ from enum import Enum
 
 from osgeo import osr
 from qgis.core import Qgis, QgsApplication, QgsCoordinateReferenceSystem
-from qgis.PyQt.QtCore import QCoreApplication
 
-
-def _t(text):
-    return QCoreApplication.translate("CrsImport", text)
+from .localization import _t
 
 
 class CsvStructureError(ValueError):

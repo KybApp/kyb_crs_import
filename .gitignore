@@ -21,7 +21,6 @@ ui_*.py
 resources_rc.py
 
 # Локализация: промежуточные артефакты сборки
-i18n/plugin_translation.pro
 i18n/strings_to_translate.txt
 i18n/missing_strings.txt
 i18n/*.qm
@@ -36,3 +35,7 @@ dialog.py.bak_before_wrap
 
 # Локальные архивы релизов
 /dist/
+
+# Локальный набор для расширенного тестирования
+/data/BaseCoordSysFromOpenSourceForQGIS.csv
+data/BaseCoordSysFromOpenSourceForQGIS.csv

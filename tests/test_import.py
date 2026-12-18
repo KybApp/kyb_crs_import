@@ -1,3 +1,4 @@
+import ast
 import csv
 import os
 import sys
@@ -5,21 +6,23 @@ import tempfile
 import unittest
 from importlib import import_module
 from pathlib import Path
+from string import Formatter
 from time import monotonic
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from qgis.core import Qgis, QgsApplication, QgsCoordinateReferenceSystem
-from qgis.PyQt.QtCore import QEvent, QMimeData, QPoint, QPointF, Qt, QUrl
+from qgis.core import Qgis, QgsApplication, QgsCoordinateReferenceSystem, QgsSettings
+from qgis.PyQt.QtCore import QEvent, QMimeData, QPoint, QPointF, Qt, QTimer, QUrl
 from qgis.PyQt.QtGui import QDragEnterEvent, QDropEvent, QMouseEvent
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QFileDialog, QMainWindow
+from qgis.PyQt.QtWidgets import QFileDialog, QMainWindow, QMessageBox
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT.parent))
 package = import_module(ROOT.name)
 logic = import_module(f"{ROOT.name}.importer")
 gui = import_module(f"{ROOT.name}.dialog")
+i18n = import_module(f"{ROOT.name}.localization")
 
 
 class ImportTests(unittest.TestCase):
@@ -40,6 +43,9 @@ class ImportTests(unittest.TestCase):
         cls.registry = cls.app.coordinateReferenceSystemRegistry()
 
     def setUp(self):
+        settings = QgsSettings()
+        settings.setValue("locale/overrideFlag", True)
+        settings.setValue("locale/userLocale", "ru_RU")
         self.files = tempfile.TemporaryDirectory()
         self.addCleanup(self.files.cleanup)
         self.folder = Path(self.files.name)
@@ -261,6 +267,57 @@ class ImportTests(unittest.TestCase):
         execute.assert_called_once()
         plugin.unload()
         self.assertEqual(menu.actions(), [])
+
+    def test_ts_catalogs_are_complete(self):
+        sources = {"_t": set(), "help_text": set()}
+        for file in ROOT.glob("*.py"):
+            for node in ast.walk(ast.parse(file.read_text(encoding="utf-8"))):
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in sources:
+                    sources[node.func.id].add(node.args[0].value)
+
+        def fields(text):
+            return {field for _, field, _, _ in Formatter().parse(text) if field is not None}
+
+        self.assertEqual(len(i18n.LANGUAGES), 16)
+        for code in i18n.LANGUAGES:
+            with self.subTest(code=code):
+                expected = sources["_t"] | (sources["help_text"] if code in {"ru", "en"} else set())
+                translations = i18n.catalog(code)
+                self.assertEqual(set(translations), expected)
+                for source, translated in translations.items():
+                    self.assertEqual(fields(source), fields(translated), source)
+
+    def test_help_opens_packaged_example(self):
+        settings = QgsSettings()
+        for locale, button, help_title in [("ru_RU", "Справка", "Справка"), ("de_DE", "Hilfe", "Help"), ("pt_BR", "Ajuda", "Help"), ("sv_SE", "Help", "Help")]:
+            with self.subTest(locale=locale):
+                settings.setValue("locale/userLocale", locale)
+                dialog = gui.ImportDialog()
+                self.addCleanup(dialog.close)
+                self.assertEqual(dialog.help_button.text(), button)
+                before = len(self.registry.userCrsList())
+                captured = []
+
+                def open_example():
+                    box = dialog.findChild(QMessageBox)
+                    if box is not None:
+                        captured.extend((box.windowTitle(), box.text()))
+                        example = next((b for b in box.buttons() if "Example.csv" in b.text()), None)
+                        if example is not None:
+                            example.click()
+                        else:
+                            box.reject()
+
+                QTimer.singleShot(0, open_example)
+                dialog.help_button.click()
+                self.assertEqual(captured[0], help_title)
+                for header in ("Epsg", "OgcWkt", "FullName", "ShortName"):
+                    self.assertIn(header, captured[1])
+                self.wait_for_dialog(dialog)
+                self.assertEqual(dialog._source, ROOT / "data" / "Example.csv")
+                self.assertTrue(dialog.mark_button.isEnabled())
+                self.assertFalse(dialog.import_button.isEnabled())
+                self.assertEqual(len(self.registry.userCrsList()), before)
 
     def test_workspace_csv_if_available(self):
         source = ROOT / "data" / "BaseCoordSysFromOpenSourceForQGIS.csv"

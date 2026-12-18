@@ -17,7 +17,8 @@ from qgis.PyQt.QtWidgets import (
     QVBoxLayout,
 )
 
-from .importer import CsvStructureError, _t, import_steps, read_steps
+from .importer import CsvStructureError, import_steps, read_steps
+from .localization import _t, help_text
 
 
 class CsvDropZone(QFrame):
@@ -128,6 +129,8 @@ class ImportDialog(QDialog):
         self.drop_zone = CsvDropZone(self)
         self.drop_zone.browse_button.clicked.connect(self.browse)
         self.drop_zone.file_dropped.connect(self.load_file)
+        self.help_button = QPushButton(_t("Справка"), self)
+        self.help_button.clicked.connect(self.show_help)
 
         self.progress = QProgressBar(self)
         self.progress.hide()
@@ -153,7 +156,10 @@ class ImportDialog(QDialog):
         buttons.addStretch()
         buttons.addWidget(self.import_button)
         layout = QVBoxLayout(self)
-        layout.addWidget(self.drop_zone)
+        source_row = QHBoxLayout()
+        source_row.addWidget(self.drop_zone, 1)
+        source_row.addWidget(self.help_button, alignment=Qt.AlignmentFlag.AlignVCenter)
+        layout.addLayout(source_row)
         layout.addWidget(self.progress)
         layout.addWidget(self.table, 1)
         layout.addWidget(self.status)
@@ -167,6 +173,30 @@ class ImportDialog(QDialog):
         )
         if path:
             self.load_file(path)
+
+    def show_help(self):
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.Information)
+        box.setWindowTitle(help_text("Справка"))
+        box.setTextFormat(Qt.TextFormat.PlainText)
+        box.setText(
+            help_text(
+                "CSV должен содержать заголовки: Epsg, OgcWkt и FullName или ShortName.\n\n"
+                "Если есть FullName и ShortName, используется FullName, а при пустом FullName — ShortName.\n"
+                "Epsg может быть пустым, но заголовок Epsg обязателен. WKT хранится в OgcWkt.\n\n"
+                "Кодировка: UTF-8. Разделители: точка с запятой, запятая или табуляция.\n"
+                "Откройте или перетащите CSV, отметьте нужные строки и нажмите «Импорт». "
+                "Если не все системы добавлены, диалог предложит сохранить report.txt."
+            )
+        )
+        example = box.addButton(
+            help_text("Открыть Example.csv"), QMessageBox.ButtonRole.AcceptRole
+        )
+        close = box.addButton(help_text("Закрыть"), QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(close)
+        box.exec()
+        if box.clickedButton() is example:
+            self.load_file(Path(__file__).parent / "data" / "Example.csv")
 
     def load_file(self, path):
         if self._job is not None:
@@ -302,6 +332,7 @@ class ImportDialog(QDialog):
         self._job = (steps, on_done, on_error)
         self._idle_status = self.status.text()
         self.drop_zone.setEnabled(False)
+        self.help_button.setEnabled(False)
         self.table.setEnabled(False)
         self.update_buttons()
         self.update_progress(phase, 0, 0)
@@ -358,6 +389,7 @@ class ImportDialog(QDialog):
         self._job = None
         self.progress.hide()
         self.drop_zone.setEnabled(True)
+        self.help_button.setEnabled(True)
         self.table.setEnabled(True)
         self.status.setText(self._idle_status)
         self.update_buttons()
