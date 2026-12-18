@@ -19,13 +19,13 @@ name[ro]=
 name[hu]=
 
 ; --- Версии QGIS ---
-qgisMinimumVersion=3.28
+qgisMinimumVersion=3.44
 qgisMaximumVersion=4.99
 
 ; --- Краткое описание ---
-description=
-description[en]=
-description[ru]=
+description=Import custom coordinate reference systems from CSV files containing WKT definitions.
+description[en]=Import custom coordinate reference systems from CSV files containing WKT definitions.
+description[ru]=Импорт пользовательских систем координат из CSV с определениями WKT.
 description[de]=
 description[fr]=
 description[es]=
@@ -42,7 +42,7 @@ description[ro]=
 description[hu]=
 
 ; --- Версия плагина ---
-version=0.0.0
+version=0.1.0
 
 ; --- Автор ---
 author=Shershavin D.
@@ -71,9 +71,9 @@ tags[ro]=
 tags[hu]=
 
 ; --- Подробное описание ---
-about=
-about[en]=
-about[ru]=
+about=Open or drop a CSV file, select coordinate reference systems, and import missing definitions into the active QGIS profile.
+about[en]=Open or drop a CSV file, select coordinate reference systems, and import missing definitions into the active QGIS profile.
+about[ru]=Откройте или перетащите CSV, отметьте нужные системы координат и добавьте отсутствующие определения в текущий профиль QGIS.
 about[de]=
 about[fr]=P
 about[es]=
@@ -90,7 +90,7 @@ about[ro]=
 about[hu]=
 
 ; --- История версий ---
-changelog=<b>0.0.0</b> - ???
+changelog=<b>0.1.0</b> - Added selective CSV/WKT import, duplicate checks and a text report for skipped systems.
 
 ; --- Ссылки ---
 repository=https://github.com/KybApp/kyb_crs_import.git
@@ -98,7 +98,7 @@ tracker=https://github.com/KybApp/kyb_crs_import/issues
 homepage=https://github.com/KybApp/kyb_crs_import
 
 ; --- Статус ---
-experimental=False
+experimental=True
 deprecated=False
 
 ; --- Лицензия ---
