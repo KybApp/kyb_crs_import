@@ -18,7 +18,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Stable release with a built-in `Example.csv`, help dialog and direct TS translation loading.
-- The distribution excludes the large source CSV.
 
 ## [0.2.0] - 2026-12-18
 
