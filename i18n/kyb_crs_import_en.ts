@@ -3,20 +3,28 @@
   <context>
     <name>CrsImport</name>
     <message>
-      <source>CSV должен содержать заголовки: Epsg, OgcWkt и FullName или ShortName.
-
-Если есть FullName и ShortName, используется FullName, а при пустом FullName — ShortName.
-Epsg может быть пустым, но заголовок Epsg обязателен. WKT хранится в OgcWkt.
-
-Кодировка: UTF-8. Разделители: точка с запятой, запятая или табуляция.
-Откройте или перетащите CSV, отметьте нужные строки и нажмите «Импорт». Если не все системы добавлены, диалог предложит сохранить report.txt.</source>
-      <translation>The CSV must contain these headers: Epsg, OgcWkt, and FullName or ShortName.
-
-If both name columns are present, FullName is used unless it is empty, in which case ShortName is used.
-Epsg values may be empty, but the Epsg header is required. Store WKT in OgcWkt.
-
-Encoding: UTF-8. Delimiters: semicolon, comma or tab.
-Open or drop a CSV, check the rows you want and click Import. If some systems could not be added, the dialog offers to save report.txt.</translation>
+      <source>Руководство: {path} {url}</source>
+      <translation><![CDATA[<h1>Import coordinate reference systems from CSV</h1>
+<p>The plugin adds custom coordinate reference systems (CRS) to your active QGIS profile. It does not change the CRS of your project or layers.</p>
+<h2>Example.csv</h2>
+<p>File path: <code>{path}</code></p>
+<p><b>Load Example.csv into the plugin</b> closes this guide and loads the example into the preview table without importing any definitions. <a href="{url}">Open Example.csv in the default application</a> opens the same file outside QGIS without changing the table.</p>
+<h2>Prepare a CSV file</h2>
+<ul>
+<li>The first row must contain <code>Epsg</code>, <code>OgcWkt</code>, and at least one of <code>FullName</code> or <code>ShortName</code>. If both name columns are present, a nonempty <code>FullName</code> takes priority. Extra columns are ignored.</li>
+<li><code>OgcWkt</code> contains the WKT definition used for import. The <code>Epsg</code> column is required, but individual values may be empty; the displayed EPSG code does not determine the CRS to import.</li>
+<li>Use UTF-8, with or without a BOM. Allowed delimiters are semicolon, comma, and tab. Wrap fields containing delimiters, line breaks, or quotes in double quotes, and double any embedded quotes. A WKT definition can span multiple lines inside a quoted field.</li>
+</ul>
+<h2>Load, sort and check rows</h2>
+<ol>
+<li>Browse for a CSV file or drop it in the drop area. The progress bar shows reading and validation. Loading a file does not write to the QGIS database. Structural errors prevent the entire file from loading; rows with an empty name or invalid WKT remain visible but cannot be checked. Hover over such a row to see why.</li>
+<li>Click a column header to sort by name or by numeric EPSG code. Click again to reverse the order. Drag a header boundary to resize its column. Sorting retains your check marks.</li>
+<li>Click a checkbox to mark a row for import. To work with several rows, use <b>Ctrl+click</b> to add or remove individual rows from the selection, or <b>Shift+click</b> to select a range in the displayed order. Selecting rows alone does not change their check marks.</li>
+<li>With focus in the table, press <b>Space</b> to check all eligible selected rows. If all eligible selected rows are already checked, Space unchecks them. <b>Check all</b> and <b>Uncheck all</b> apply to the entire table, not just the selection.</li>
+</ol>
+<h2>Import and save a report</h2>
+<p>Click <b>Import</b> to process the checked rows only. The progress bar shows the duplicate check and import. Equivalent definitions already in QGIS, duplicates within the batch, and name conflicts with a different user-defined CRS are skipped without overwriting existing entries.</p>
+<p>When the import finishes, the dialog shows how many definitions were added or skipped. If any checked rows were not imported, you can save <code>report.txt</code> with their CSV line numbers, names, EPSG codes and reasons. Imported systems are available in the active profile's custom CRS list.</p>]]></translation>
     </message>
     <message>
       <source>CSV не загружен</source>
@@ -155,8 +163,12 @@ Open or drop a CSV, check the rows you want and click Import. If some systems co
       <translation>Definition already exists in QGIS</translation>
     </message>
     <message>
-      <source>Открыть Example.csv</source>
-      <translation>Open Example.csv</translation>
+      <source>Загрузить Example.csv в плагин</source>
+      <translation>Load Example.csv into the plugin</translation>
+    </message>
+    <message>
+      <source>Не удалось открыть Example.csv в приложении по умолчанию. Проверьте, что файл на месте и для CSV выбрано приложение.</source>
+      <translation>Could not open Example.csv in the default application. Check that the file exists and a default CSV application has been selected.</translation>
     </message>
     <message>
       <source>Отметить все</source>

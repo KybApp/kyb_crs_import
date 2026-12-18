@@ -12,10 +12,10 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from qgis.core import Qgis, QgsApplication, QgsCoordinateReferenceSystem, QgsSettings
-from qgis.PyQt.QtCore import QEvent, QMimeData, QPoint, QPointF, Qt, QTimer, QUrl
+from qgis.PyQt.QtCore import QDir, QEvent, QMimeData, QPoint, QPointF, QSettings, Qt, QTimer, QUrl
 from qgis.PyQt.QtGui import QDragEnterEvent, QDropEvent, QMouseEvent
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QFileDialog, QMainWindow, QMessageBox
+from qgis.PyQt.QtWidgets import QFileDialog, QMainWindow
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT.parent))
@@ -299,25 +299,38 @@ class ImportTests(unittest.TestCase):
                 captured = []
 
                 def open_example():
-                    box = dialog.findChild(QMessageBox)
-                    if box is not None:
-                        captured.extend((box.windowTitle(), box.text()))
-                        example = next((b for b in box.buttons() if "Example.csv" in b.text()), None)
-                        if example is not None:
-                            example.click()
-                        else:
-                            box.reject()
+                    help_dialog = dialog.findChild(gui.HelpDialog)
+                    captured.extend((help_dialog.windowTitle(), help_dialog.browser.toPlainText()))
+                    help_dialog.browser.anchorClicked.emit(help_dialog.example_url)
+                    captured.append(dialog._source)
+                    help_dialog.load_button.click()
 
-                QTimer.singleShot(0, open_example)
-                dialog.help_button.click()
+                with patch('{}.help_dialog.QDesktopServices.openUrl'.format(ROOT.name), return_value=True) as open_url:
+                    QTimer.singleShot(0, open_example)
+                    dialog.help_button.click()
+                    open_url.assert_called_once_with(QUrl.fromLocalFile(str(ROOT / 'data' / 'Example.csv')))
                 self.assertEqual(captured[0], help_title)
                 for header in ("Epsg", "OgcWkt", "FullName", "ShortName"):
                     self.assertIn(header, captured[1])
+                self.assertIn('Пробел' if locale == 'ru_RU' else 'Space', captured[1])
+                self.assertIn(QDir.toNativeSeparators(str(ROOT / 'data' / 'Example.csv')), captured[1])
+                self.assertIsNone(captured[2])
                 self.wait_for_dialog(dialog)
                 self.assertEqual(dialog._source, ROOT / "data" / "Example.csv")
                 self.assertTrue(dialog.mark_button.isEnabled())
                 self.assertFalse(dialog.import_button.isEnabled())
                 self.assertEqual(len(self.registry.userCrsList()), before)
+
+    def test_metadata_translations(self):
+        metadata = QSettings(str(ROOT / 'metadata.txt'), QSettings.Format.IniFormat)
+        # Qt 5 needs an explicit codec for UTF-8 INI values; Qt 6 defaults to UTF-8.
+        if hasattr(metadata, 'setIniCodec'):
+            metadata.setIniCodec('UTF-8')
+        for field in ('name', 'description', 'about', 'tags'):
+            for code in i18n.LANGUAGES:
+                with self.subTest(field=field, code=code):
+                    self.assertTrue(metadata.value(f'{field}[{code}]'))
+        self.assertEqual(metadata.value('name[ru]'), 'Импорт систем координат')
 
     def test_workspace_csv_if_available(self):
         source = ROOT / "data" / "BaseCoordSysFromOpenSourceForQGIS.csv"

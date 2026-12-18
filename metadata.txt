@@ -1,22 +1,22 @@
 [general]
 ; --- Название ---
 name=Import Coordinate Reference Systems
-name[en]=
-name[ru]=
-name[de]=
-name[fr]=
-name[es]=
-name[it]=
-name[zh]=
-name[kk]=
-name[pt_BR]=
-name[ja]=
-name[ko]=
-name[pl]=
-name[tr]=
-name[nl]=
-name[ro]=
-name[hu]=
+name[en]=Import Coordinate Reference Systems
+name[ru]=Импорт систем координат
+name[de]=Koordinatenbezugssysteme importieren
+name[fr]=Importer des systèmes de coordonnées
+name[es]=Importar sistemas de coordenadas
+name[it]=Importa sistemi di riferimento
+name[zh]=导入坐标参考系
+name[kk]=Координаттар жүйелерін импорттау
+name[pt_BR]=Importar sistemas de referência de coordenadas
+name[ja]=座標参照系のインポート
+name[ko]=좌표 참조계 가져오기
+name[pl]=Importuj układy współrzędnych
+name[tr]=Koordinat referans sistemlerini içe aktar
+name[nl]=Coördinatenreferentiesystemen importeren
+name[ro]=Importă sisteme de coordonate
+name[hu]=Vetületi rendszerek importálása
 
 ; --- Версии QGIS ---
 qgisMinimumVersion=3.44
@@ -26,23 +26,23 @@ qgisMaximumVersion=4.99
 description=Import custom coordinate reference systems from CSV files containing WKT definitions.
 description[en]=Import custom coordinate reference systems from CSV files containing WKT definitions.
 description[ru]=Импорт пользовательских систем координат из CSV с определениями WKT.
-description[de]=
-description[fr]=
-description[es]=
-description[it]=
-description[zh]=
-description[kk]=
-description[pt_BR]=
-description[ja]=
-description[ko]=
-description[pl]=
-description[tr]=
-description[nl]=
-description[ro]=
-description[hu]=
+description[de]=Importiert benutzerdefinierte Koordinatenbezugssysteme aus CSV-Dateien mit WKT-Definitionen.
+description[fr]=Importe des systèmes de coordonnées personnalisés à partir de fichiers CSV contenant des définitions WKT.
+description[es]=Importa sistemas de coordenadas personalizados desde archivos CSV con definiciones WKT.
+description[it]=Importa sistemi di riferimento personalizzati da file CSV con definizioni WKT.
+description[zh]=从包含 WKT 定义的 CSV 文件导入自定义坐标参考系。
+description[kk]=WKT анықтамалары бар CSV файлдарынан пайдаланушы координаттар жүйелерін импорттау.
+description[pt_BR]=Importa sistemas de referência de coordenadas personalizados de arquivos CSV com definições WKT.
+description[ja]=WKT 定義を含む CSV ファイルからユーザー定義の座標参照系をインポートします。
+description[ko]=WKT 정의가 포함된 CSV 파일에서 사용자 정의 좌표 참조계를 가져옵니다.
+description[pl]=Importuje własne układy współrzędnych z plików CSV z definicjami WKT.
+description[tr]=WKT tanımları içeren CSV dosyalarından özel koordinat referans sistemlerini içe aktarır.
+description[nl]=Importeert aangepaste coördinatenreferentiesystemen uit CSV-bestanden met WKT-definities.
+description[ro]=Importă sisteme de coordonate personalizate din fișiere CSV cu definiții WKT.
+description[hu]=Egyéni vetületi rendszereket importál WKT-definíciókat tartalmazó CSV-fájlokból.
 
 ; --- Версия плагина ---
-version=1.0.0
+version=1.1.0
 
 ; --- Автор ---
 author=Shershavin D.
@@ -52,45 +52,45 @@ email=dmshershavin@gmail.com
 category=Vector
 
 ; --- Теги ---
-tags=
-tags[en]=
-tags[ru]=
-tags[de]=
-tags[fr]=
-tags[es]=
-tags[it]=
-tags[zh]=
-tags[kk]=
-tags[pt_BR]=
-tags[ja]=
-tags[ko]=
-tags[pl]=
-tags[tr]=
-tags[nl]=
-tags[ro]=
-tags[hu]=
+tags=CRS,CSV,WKT,EPSG,import
+tags[en]=CRS,CSV,WKT,EPSG,import
+tags[ru]=системы координат,CSV,WKT,EPSG,импорт
+tags[de]=Koordinatenbezugssysteme,CSV,WKT,EPSG,Import
+tags[fr]=systèmes de coordonnées,CSV,WKT,EPSG,importation
+tags[es]=sistemas de coordenadas,CSV,WKT,EPSG,importación
+tags[it]=sistemi di riferimento,CSV,WKT,EPSG,importazione
+tags[zh]=坐标参考系,CSV,WKT,EPSG,导入
+tags[kk]=координаттар жүйесі,CSV,WKT,EPSG,импорттау
+tags[pt_BR]=sistemas de referência de coordenadas,CSV,WKT,EPSG,importação
+tags[ja]=座標参照系,CSV,WKT,EPSG,インポート
+tags[ko]=좌표 참조계,CSV,WKT,EPSG,가져오기
+tags[pl]=układy współrzędnych,CSV,WKT,EPSG,import
+tags[tr]=koordinat referans sistemleri,CSV,WKT,EPSG,içe aktarma
+tags[nl]=coördinatenreferentiesystemen,CSV,WKT,EPSG,importeren
+tags[ro]=sisteme de coordonate,CSV,WKT,EPSG,import
+tags[hu]=vetületi rendszerek,CSV,WKT,EPSG,importálás
 
 ; --- Подробное описание ---
 about=Open or drop a CSV file, select coordinate reference systems, and import missing definitions into the active QGIS profile.
 about[en]=Open or drop a CSV file, select coordinate reference systems, and import missing definitions into the active QGIS profile.
 about[ru]=Откройте или перетащите CSV, отметьте нужные системы координат и добавьте отсутствующие определения в текущий профиль QGIS.
-about[de]=
-about[fr]=
-about[es]=
-about[it]=
-about[zh]=
-about[kk]=
-about[pt_BR]=
-about[ja]=
-about[ko]=
-about[pl]=
-about[tr]=
-about[nl]=
-about[ro]=
-about[hu]=
+about[de]=Öffnen Sie eine CSV-Datei oder ziehen Sie sie in das Fenster, markieren Sie die gewünschten Systeme und importieren Sie fehlende Definitionen in das aktive QGIS-Profil.
+about[fr]=Ouvrez ou déposez un fichier CSV, cochez les systèmes souhaités et importez les définitions manquantes dans le profil QGIS actif.
+about[es]=Abra o arrastre un archivo CSV, marque los sistemas que desee e importe las definiciones que falten en el perfil activo de QGIS.
+about[it]=Apri o trascina un file CSV, seleziona i sistemi desiderati e importa le definizioni mancanti nel profilo QGIS attivo.
+about[zh]=打开或拖入 CSV 文件，勾选所需的坐标参考系，将缺少的定义导入当前 QGIS 用户配置。
+about[kk]=CSV файлын ашыңыз немесе терезеге сүйреп әкеліңіз, қажетті жүйелерді белгілеңіз және жетіспейтін анықтамаларды белсенді QGIS профиліне импорттаңыз.
+about[pt_BR]=Abra ou arraste um arquivo CSV, marque os sistemas desejados e importe as definições ausentes para o perfil ativo do QGIS.
+about[ja]=CSV ファイルを開くかドロップし、必要な座標参照系にチェックを入れて、未登録の定義を現在の QGIS プロファイルにインポートします。
+about[ko]=CSV 파일을 열거나 끌어 놓고 원하는 좌표 참조계를 체크한 뒤, 등록되지 않은 정의를 현재 QGIS 프로필로 가져옵니다.
+about[pl]=Otwórz lub upuść plik CSV, zaznacz potrzebne układy i zaimportuj brakujące definicje do aktywnego profilu QGIS.
+about[tr]=Bir CSV dosyası açın veya sürükleyip bırakın, istediğiniz sistemleri işaretleyin ve eksik tanımları etkin QGIS profiline aktarın.
+about[nl]=Open of sleep een CSV-bestand, vink de gewenste systemen aan en importeer ontbrekende definities in het actieve QGIS-profiel.
+about[ro]=Deschideți sau trageți un fișier CSV, bifați sistemele dorite și importați definițiile lipsă în profilul QGIS activ.
+about[hu]=Nyisson meg vagy húzzon be egy CSV-fájlt, jelölje be a kívánt rendszereket, majd importálja a hiányzó definíciókat az aktív QGIS-profilba.
 
 ; --- История версий ---
-changelog=<b>1.0.0</b> - First stable release with CSV example, help and direct TS translations.
+changelog=<b>1.1.0</b> - Expanded HTML help, system link for the CSV example and localized plugin metadata.
 
 ; --- Ссылки ---
 repository=https://github.com/KybApp/kyb_crs_import.git

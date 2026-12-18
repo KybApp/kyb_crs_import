@@ -17,8 +17,9 @@ from qgis.PyQt.QtWidgets import (
     QVBoxLayout,
 )
 
+from .help_dialog import HelpDialog
 from .importer import CsvStructureError, import_steps, read_steps
-from .localization import _t, help_text
+from .localization import _t
 
 
 class CsvDropZone(QFrame):
@@ -175,28 +176,12 @@ class ImportDialog(QDialog):
             self.load_file(path)
 
     def show_help(self):
-        box = QMessageBox(self)
-        box.setIcon(QMessageBox.Icon.Information)
-        box.setWindowTitle(help_text("Справка"))
-        box.setTextFormat(Qt.TextFormat.PlainText)
-        box.setText(
-            help_text(
-                "CSV должен содержать заголовки: Epsg, OgcWkt и FullName или ShortName.\n\n"
-                "Если есть FullName и ShortName, используется FullName, а при пустом FullName — ShortName.\n"
-                "Epsg может быть пустым, но заголовок Epsg обязателен. WKT хранится в OgcWkt.\n\n"
-                "Кодировка: UTF-8. Разделители: точка с запятой, запятая или табуляция.\n"
-                "Откройте или перетащите CSV, отметьте нужные строки и нажмите «Импорт». "
-                "Если не все системы добавлены, диалог предложит сохранить report.txt."
-            )
-        )
-        example = box.addButton(
-            help_text("Открыть Example.csv"), QMessageBox.ButtonRole.AcceptRole
-        )
-        close = box.addButton(help_text("Закрыть"), QMessageBox.ButtonRole.RejectRole)
-        box.setDefaultButton(close)
-        box.exec()
-        if box.clickedButton() is example:
-            self.load_file(Path(__file__).parent / "data" / "Example.csv")
+        dialog = HelpDialog(self)
+        try:
+            if dialog.exec() == QDialog.DialogCode.Accepted:
+                self.load_file(dialog.example_path)
+        finally:
+            dialog.deleteLater()
 
     def load_file(self, path):
         if self._job is not None:

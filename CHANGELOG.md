@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-18
+
+### Added
+- Expanded Russian and English HTML help covering the CSV format, table controls, import and reports.
+- Display the example file path and open it in the system's default CSV application, independently of loading it into the plugin.
+
+### Fixed
+- Localized the plugin name, description, details and tags in the QGIS plugin manager in all 16 supported languages.
+
 ## [1.0.0] - 2026-12-18
 
 ### Added
