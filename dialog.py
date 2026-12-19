@@ -1,7 +1,8 @@
 from html import escape
 from pathlib import Path
 
-from qgis.PyQt.QtCore import QCollator, QElapsedTimer, Qt, QTimer, pyqtSignal
+from qgis.core import QgsApplication
+from qgis.PyQt.QtCore import QCollator, QElapsedTimer, QSize, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtGui import QCursor, QTextOption
 from qgis.PyQt.QtWidgets import (
     QAbstractItemView,
@@ -15,6 +16,8 @@ from qgis.PyQt.QtWidgets import (
     QMessageBox,
     QProgressBar,
     QPushButton,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
     QTextBrowser,
     QToolTip,
     QTreeWidget,
@@ -76,9 +79,8 @@ class CsvDropZone(QFrame):
 class CrsItem(QTreeWidgetItem):
     def __init__(self, name, entry):
         epsg = entry.epsg
-        super().__init__([name, epsg, "ℹ"])
+        super().__init__([name, epsg])
         self.optional_fields = entry.optional_fields
-        self.setTextAlignment(INFO_COLUMN, Qt.AlignmentFlag.AlignCenter)
         self.setToolTip(
             INFO_COLUMN,
             _t("Показать описание")
@@ -104,6 +106,13 @@ class CrsItem(QTreeWidgetItem):
         return table.collator.compare(self.text(0), other.text(0)) < 0
 
 
+class CrsInfoDelegate(QStyledItemDelegate):
+    def initStyleOption(self, option, index):
+        super().initStyleOption(option, index)
+        option.decorationAlignment = Qt.AlignmentFlag.AlignCenter
+        option.decorationPosition = QStyleOptionViewItem.Position.Top
+
+
 class CrsTable(QTreeWidget):
     toggle_selected = pyqtSignal()
 
@@ -114,6 +123,9 @@ class CrsTable(QTreeWidget):
         self.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.setColumnCount(3)
+        self.info_icon = QgsApplication.getThemeIcon("/mActionIdentify.svg")
+        self.setIconSize(QSize(16, 16))
+        self.setItemDelegateForColumn(INFO_COLUMN, CrsInfoDelegate(self))
         self.setHeaderLabels([_t("Имя СК"), _t("EPSG"), ""])
         self.headerItem().setToolTip(INFO_COLUMN, _t("Описание системы координат"))
         self.setRootIsDecorated(False)
@@ -260,6 +272,7 @@ class ImportDialog(QDialog):
         for index, entry in enumerate(entries, 1):
             error = entry.validation_error()
             item = CrsItem(entry.name or _t("Без имени"), entry)
+            item.setIcon(INFO_COLUMN, self.table.info_icon)
             item.setCheckState(0, Qt.CheckState.Unchecked)
             if error:
                 tooltip = _t("Строка {line}: {reason}").format(

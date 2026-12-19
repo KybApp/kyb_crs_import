@@ -107,6 +107,15 @@ class ImportTests(unittest.TestCase):
         table = dialog.table
         table.sortItems(1, Qt.SortOrder.AscendingOrder)
 
+        for row in range(2):
+            item = table.topLevelItem(row)
+            self.assertEqual(item.text(gui.INFO_COLUMN), "")
+            icon = item.icon(gui.INFO_COLUMN)
+            self.assertFalse(icon.isNull())
+            pixmap = icon.pixmap(table.iconSize())
+            self.assertFalse(pixmap.isNull())
+            self.assertTrue(pixmap.hasAlphaChannel())
+
         def click_info(row):
             header = table.header()
             x = header.sectionViewportPosition(gui.INFO_COLUMN) + 10
