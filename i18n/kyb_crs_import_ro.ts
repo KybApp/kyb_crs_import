@@ -226,9 +226,5 @@
       <source>Показать описание</source>
       <translation>Afișează descrierea</translation>
     </message>
-    <message>
-      <source>Информация отсутствует</source>
-      <translation>Nu există informații disponibile</translation>
-    </message>
   </context>
 </TS>

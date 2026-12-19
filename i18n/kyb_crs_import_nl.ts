@@ -226,9 +226,5 @@
       <source>Показать описание</source>
       <translation>Beschrijving tonen</translation>
     </message>
-    <message>
-      <source>Информация отсутствует</source>
-      <translation>Geen informatie beschikbaar</translation>
-    </message>
   </context>
 </TS>

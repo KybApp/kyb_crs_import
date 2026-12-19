@@ -226,9 +226,5 @@
       <source>Показать описание</source>
       <translation>Mostra descrizione</translation>
     </message>
-    <message>
-      <source>Информация отсутствует</source>
-      <translation>Nessuna informazione disponibile</translation>
-    </message>
   </context>
 </TS>

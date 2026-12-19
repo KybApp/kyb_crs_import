@@ -107,14 +107,14 @@ class ImportTests(unittest.TestCase):
         table = dialog.table
         table.sortItems(1, Qt.SortOrder.AscendingOrder)
 
-        for row in range(2):
-            item = table.topLevelItem(row)
-            self.assertEqual(item.text(gui.INFO_COLUMN), "")
-            icon = item.icon(gui.INFO_COLUMN)
-            self.assertFalse(icon.isNull())
-            pixmap = icon.pixmap(table.iconSize())
-            self.assertFalse(pixmap.isNull())
-            self.assertTrue(pixmap.hasAlphaChannel())
+        empty, described = (table.topLevelItem(row) for row in range(2))
+        self.assertEqual(empty.text(gui.INFO_COLUMN), "")
+        self.assertTrue(empty.icon(gui.INFO_COLUMN).isNull())
+        self.assertEqual(empty.toolTip(gui.INFO_COLUMN), "")
+        self.assertEqual(described.text(gui.INFO_COLUMN), "")
+        icon = described.icon(gui.INFO_COLUMN)
+        self.assertFalse(icon.isNull())
+        self.assertFalse(icon.pixmap(table.iconSize()).isNull())
 
         def click_info(row):
             header = table.header()
@@ -122,10 +122,9 @@ class ImportTests(unittest.TestCase):
             y = table.visualItemRect(table.topLevelItem(row)).center().y()
             QTest.mouseClick(table.viewport(), Qt.MouseButton.LeftButton, pos=QPoint(x, y))
 
-        self.assertEqual(table.topLevelItem(0).toolTip(gui.INFO_COLUMN), "Информация отсутствует")
-        with patch.object(gui.QToolTip, "showText") as tooltip:
+        with patch.object(gui, "CrsInfoDialog") as info_dialog:
             click_info(0)
-        self.assertEqual(tooltip.call_args.args[1], "Информация отсутствует")
+        info_dialog.assert_not_called()
 
         captured = []
 
@@ -143,9 +142,17 @@ class ImportTests(unittest.TestCase):
         self.assertFalse(dialog.import_button.isEnabled())
 
     def test_packaged_example_has_no_information(self):
-        entries = logic.read_entries(ROOT / "data" / "Example.csv")
-        self.assertTrue(entries)
-        self.assertTrue(all(not entry.optional_fields for entry in entries))
+        dialog = gui.ImportDialog()
+        self.addCleanup(dialog.close)
+        dialog.load_file(ROOT / "data" / "Example.csv")
+        self.wait_for_dialog(dialog)
+        table = dialog.table
+        self.assertGreater(table.topLevelItemCount(), 0)
+        for row in range(table.topLevelItemCount()):
+            item = table.topLevelItem(row)
+            self.assertEqual(item.optional_fields, ())
+            self.assertTrue(item.icon(gui.INFO_COLUMN).isNull())
+            self.assertEqual(item.toolTip(gui.INFO_COLUMN), "")
 
     def test_gsk_optional_information_if_available(self):
         source = ROOT / "data" / "GSK-2011_CRS.csv"

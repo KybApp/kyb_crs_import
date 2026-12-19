@@ -42,7 +42,7 @@ description[ro]=Importă sisteme de coordonate personalizate din fișiere CSV cu
 description[hu]=Egyéni vetületi rendszereket importál WKT-definíciókat tartalmazó CSV-fájlokból.
 
 ; --- Версия плагина ---
-version=1.3.1
+version=1.3.2
 
 ; --- Автор ---
 author=Shershavin D.
@@ -90,7 +90,8 @@ about[ro]=Deschideți sau trageți un fișier CSV, bifați sistemele dorite și 
 about[hu]=Nyisson meg vagy húzzon be egy CSV-fájlt, jelölje be a kívánt rendszereket, majd importálja a hiányzó definíciókat az aktív QGIS-profilba.
 
 ; --- История версий: добавляйте новые записи сверху и сохраняйте предыдущие ---
-changelog=<b>1.3.1</b> - Use the standard QGIS Identify icon in the information column.<br>
+changelog=<b>1.3.2</b> - Show the information icon only for rows with a description.<br>
+    <b>1.3.1</b> - Use the standard QGIS Identify icon in the information column.<br>
     <b>1.3.0</b> - View optional CRS information from CSV before importing.<br>
     <b>1.2.1</b> - Fixed the Qt6 check for the WKT format enum.<br>
     <b>1.2.0</b> - Extended support to QGIS 3.28–4.99.<br>

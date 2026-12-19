@@ -226,9 +226,5 @@
       <source>Показать описание</source>
       <translation>설명 표시</translation>
     </message>
-    <message>
-      <source>Информация отсутствует</source>
-      <translation>정보가 없습니다</translation>
-    </message>
   </context>
 </TS>

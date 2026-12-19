@@ -226,9 +226,5 @@
       <source>Показать описание</source>
       <translation>Leírás megjelenítése</translation>
     </message>
-    <message>
-      <source>Информация отсутствует</source>
-      <translation>Nincs elérhető információ</translation>
-    </message>
   </context>
 </TS>

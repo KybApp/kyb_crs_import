@@ -226,9 +226,5 @@
       <source>Показать описание</source>
       <translation>Сипаттаманы көрсету</translation>
     </message>
-    <message>
-      <source>Информация отсутствует</source>
-      <translation>Ақпарат жоқ</translation>
-    </message>
   </context>
 </TS>

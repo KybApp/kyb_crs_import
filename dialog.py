@@ -3,7 +3,7 @@ from pathlib import Path
 
 from qgis.core import QgsApplication
 from qgis.PyQt.QtCore import QCollator, QElapsedTimer, QSize, Qt, QTimer, pyqtSignal
-from qgis.PyQt.QtGui import QCursor, QTextOption
+from qgis.PyQt.QtGui import QTextOption
 from qgis.PyQt.QtWidgets import (
     QAbstractItemView,
     QDialog,
@@ -19,7 +19,6 @@ from qgis.PyQt.QtWidgets import (
     QStyledItemDelegate,
     QStyleOptionViewItem,
     QTextBrowser,
-    QToolTip,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
@@ -81,12 +80,8 @@ class CrsItem(QTreeWidgetItem):
         epsg = entry.epsg
         super().__init__([name, epsg])
         self.optional_fields = entry.optional_fields
-        self.setToolTip(
-            INFO_COLUMN,
-            _t("Показать описание")
-            if self.optional_fields
-            else _t("Информация отсутствует"),
-        )
+        if self.optional_fields:
+            self.setToolTip(INFO_COLUMN, _t("Показать описание"))
         try:
             self.epsg_key = (0, int(epsg))
         except ValueError:
@@ -272,7 +267,8 @@ class ImportDialog(QDialog):
         for index, entry in enumerate(entries, 1):
             error = entry.validation_error()
             item = CrsItem(entry.name or _t("Без имени"), entry)
-            item.setIcon(INFO_COLUMN, self.table.info_icon)
+            if item.optional_fields:
+                item.setIcon(INFO_COLUMN, self.table.info_icon)
             item.setCheckState(0, Qt.CheckState.Unchecked)
             if error:
                 tooltip = _t("Строка {line}: {reason}").format(
@@ -310,10 +306,7 @@ class ImportDialog(QDialog):
         self.update_buttons()
 
     def show_entry_info(self, item, column):
-        if column != INFO_COLUMN:
-            return
-        if not item.optional_fields:
-            QToolTip.showText(QCursor.pos(), item.toolTip(column), self.table)
+        if column != INFO_COLUMN or not item.optional_fields:
             return
         dialog = CrsInfoDialog(item, self)
         try:

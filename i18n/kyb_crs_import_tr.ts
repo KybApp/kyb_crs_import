@@ -226,9 +226,5 @@
       <source>Показать описание</source>
       <translation>Açıklamayı göster</translation>
     </message>
-    <message>
-      <source>Информация отсутствует</source>
-      <translation>Bilgi yok</translation>
-    </message>
   </context>
 </TS>
