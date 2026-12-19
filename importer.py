@@ -20,6 +20,7 @@ class Entry:
     name: str
     epsg: str
     wkt: str
+    optional_fields: tuple[tuple[str, str], ...] = ()
 
     def crs(self):
         return QgsCoordinateReferenceSystem.fromWkt(self.wkt)
@@ -67,7 +68,8 @@ def read_steps(path):
         reader = csv.reader(stream, delimiter=delimiter, strict=True)
         entries = []
         try:
-            header = [field.strip().casefold() for field in next(reader)]
+            labels = [field.strip() for field in next(reader)]
+            header = [label.casefold() for label in labels]
             if "" in header or len(set(header)) != len(header):
                 raise CsvStructureError(
                     _t("В заголовке есть пустые или повторяющиеся имена столбцов.")
@@ -85,6 +87,12 @@ def read_steps(path):
                     )
                 )
 
+            reserved = {"id", "fullname", "shortname", "epsg", "ogcwkt"}
+            optional_columns = [
+                (index, labels[index])
+                for index, key in enumerate(header)
+                if key not in reserved
+            ]
             while True:
                 line = reader.line_num + 1
                 row = next(reader, None)
@@ -110,6 +118,11 @@ def read_steps(path):
                         full_name or short_name,
                         row[columns["epsg"]].strip(),
                         row[columns["ogcwkt"]].strip(),
+                        tuple(
+                            (label, value)
+                            for index, label in optional_columns
+                            if (value := row[index].strip())
+                        ),
                     )
                 )
                 yield "read", 0, 0

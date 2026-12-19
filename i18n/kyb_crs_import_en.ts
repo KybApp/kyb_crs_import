@@ -11,7 +11,7 @@
 <p><b>Load Example.csv into the plugin</b> closes this guide and loads the example into the preview table without importing any definitions. <a href="{url}">Open Example.csv in the default application</a> opens the same file outside QGIS without changing the table.</p>
 <h2>Prepare a CSV file</h2>
 <ul>
-<li>The first row must contain <code>Epsg</code>, <code>OgcWkt</code>, and at least one of <code>FullName</code> or <code>ShortName</code>. If both name columns are present, a nonempty <code>FullName</code> takes priority. Extra columns are ignored.</li>
+<li>The first row must contain <code>Epsg</code>, <code>OgcWkt</code>, and at least one of <code>FullName</code> or <code>ShortName</code>. If both name columns are present, a nonempty <code>FullName</code> takes priority. Click the information icon in a row to see any nonempty extra fields. The optional <code>Id</code> column is ignored.</li>
 <li><code>OgcWkt</code> contains the WKT definition used for import. The <code>Epsg</code> column is required, but individual values may be empty; the displayed EPSG code does not determine the CRS to import.</li>
 <li>Use UTF-8, with or without a BOM. Allowed delimiters are semicolon, comma, and tab. Wrap fields containing delimiters, line breaks, or quotes in double quotes, and double any embedded quotes. A WKT definition can span multiple lines inside a quoted field.</li>
 </ul>
@@ -253,6 +253,18 @@
     <message>
       <source>Чтение CSV…</source>
       <translation>Reading CSV…</translation>
+    </message>
+    <message>
+      <source>Описание системы координат</source>
+      <translation>Coordinate reference system description</translation>
+    </message>
+    <message>
+      <source>Показать описание</source>
+      <translation>Show description</translation>
+    </message>
+    <message>
+      <source>Информация отсутствует</source>
+      <translation>No information available</translation>
     </message>
   </context>
 </TS>

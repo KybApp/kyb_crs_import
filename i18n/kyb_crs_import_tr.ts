@@ -218,5 +218,17 @@
       <source>Чтение CSV…</source>
       <translation>CSV okunuyor…</translation>
     </message>
+    <message>
+      <source>Описание системы координат</source>
+      <translation>Koordinat referans sistemi açıklaması</translation>
+    </message>
+    <message>
+      <source>Показать описание</source>
+      <translation>Açıklamayı göster</translation>
+    </message>
+    <message>
+      <source>Информация отсутствует</source>
+      <translation>Bilgi yok</translation>
+    </message>
   </context>
 </TS>

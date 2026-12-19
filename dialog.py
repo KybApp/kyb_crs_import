@@ -1,9 +1,12 @@
+from html import escape
 from pathlib import Path
 
 from qgis.PyQt.QtCore import QCollator, QElapsedTimer, Qt, QTimer, pyqtSignal
+from qgis.PyQt.QtGui import QCursor, QTextOption
 from qgis.PyQt.QtWidgets import (
     QAbstractItemView,
     QDialog,
+    QDialogButtonBox,
     QFileDialog,
     QFrame,
     QHBoxLayout,
@@ -12,6 +15,8 @@ from qgis.PyQt.QtWidgets import (
     QMessageBox,
     QProgressBar,
     QPushButton,
+    QTextBrowser,
+    QToolTip,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
@@ -20,6 +25,8 @@ from qgis.PyQt.QtWidgets import (
 from .help_dialog import HelpDialog
 from .importer import CsvStructureError, import_steps, read_steps
 from .localization import _t
+
+INFO_COLUMN = 2
 
 
 class CsvDropZone(QFrame):
@@ -67,8 +74,17 @@ class CsvDropZone(QFrame):
 
 
 class CrsItem(QTreeWidgetItem):
-    def __init__(self, name, epsg):
-        super().__init__([name, epsg])
+    def __init__(self, name, entry):
+        epsg = entry.epsg
+        super().__init__([name, epsg, "ℹ"])
+        self.optional_fields = entry.optional_fields
+        self.setTextAlignment(INFO_COLUMN, Qt.AlignmentFlag.AlignCenter)
+        self.setToolTip(
+            INFO_COLUMN,
+            _t("Показать описание")
+            if self.optional_fields
+            else _t("Информация отсутствует"),
+        )
         try:
             self.epsg_key = (0, int(epsg))
         except ValueError:
@@ -78,6 +94,13 @@ class CrsItem(QTreeWidgetItem):
         table = self.treeWidget()
         if table.sortColumn() == 1:
             return self.epsg_key < other.epsg_key
+        if table.sortColumn() == INFO_COLUMN:
+            has_info, other_has_info = (
+                bool(self.optional_fields),
+                bool(other.optional_fields),
+            )
+            if has_info != other_has_info:
+                return has_info < other_has_info
         return table.collator.compare(self.text(0), other.text(0)) < 0
 
 
@@ -90,16 +113,19 @@ class CrsTable(QTreeWidget):
         self.collator.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
         self.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        self.setColumnCount(2)
-        self.setHeaderLabels([_t("Имя СК"), _t("EPSG")])
+        self.setColumnCount(3)
+        self.setHeaderLabels([_t("Имя СК"), _t("EPSG"), ""])
+        self.headerItem().setToolTip(INFO_COLUMN, _t("Описание системы координат"))
         self.setRootIsDecorated(False)
         self.setAlternatingRowColors(True)
         self.setUniformRowHeights(True)
         header = self.header()
         header.setStretchLastSection(False)
         header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
-        header.resizeSection(0, 520)
+        header.resizeSection(0, 500)
         header.resizeSection(1, 110)
+        header.setSectionResizeMode(INFO_COLUMN, QHeaderView.ResizeMode.Fixed)
+        header.resizeSection(INFO_COLUMN, 36)
         header.setSortIndicator(0, Qt.SortOrder.AscendingOrder)
         self.setSortingEnabled(True)
 
@@ -113,6 +139,36 @@ class CrsTable(QTreeWidget):
             event.accept()
             return
         super().keyPressEvent(event)
+
+
+class CrsInfoDialog(QDialog):
+    def __init__(self, item, parent):
+        super().__init__(parent)
+        self.setWindowTitle(_t("Описание системы координат"))
+        self.resize(700, 420)
+        self.browser = QTextBrowser(self)
+        self.browser.setWordWrapMode(QTextOption.WrapMode.WrapAtWordBoundaryOrAnywhere)
+        midpoint = (len(item.optional_fields) + 1) // 2
+
+        def render(fields):
+            paragraphs = []
+            for label, value in fields:
+                text = "<br>".join(escape(line) for line in value.splitlines())
+                paragraphs.append(f"<p><b>{escape(label)}:</b> {text}</p>")
+            return "".join(paragraphs)
+
+        left, right = item.optional_fields[:midpoint], item.optional_fields[midpoint:]
+        self.browser.setHtml(
+            f"<h3>{escape(item.text(0))}</h3><hr>"
+            '<table width="100%" cellspacing="10"><tr>'
+            f'<td width="50%" valign="top">{render(left)}</td>'
+            f'<td width="50%" valign="top">{render(right)}</td></tr></table>'
+        )
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, self)
+        buttons.rejected.connect(self.reject)
+        layout = QVBoxLayout(self)
+        layout.addWidget(self.browser)
+        layout.addWidget(buttons)
 
 
 class ImportDialog(QDialog):
@@ -138,6 +194,7 @@ class ImportDialog(QDialog):
         self.table = CrsTable(self)
         self.table.toggle_selected.connect(self.toggle_selected_marks)
         self.table.itemChanged.connect(self.update_buttons)
+        self.table.itemClicked.connect(self.show_entry_info)
 
         self.status = QLabel(self)
         self.status.setTextFormat(Qt.TextFormat.PlainText)
@@ -202,7 +259,7 @@ class ImportDialog(QDialog):
         yield "validate", 0, len(entries)
         for index, entry in enumerate(entries, 1):
             error = entry.validation_error()
-            item = CrsItem(entry.name or _t("Без имени"), entry.epsg)
+            item = CrsItem(entry.name or _t("Без имени"), entry)
             item.setCheckState(0, Qt.CheckState.Unchecked)
             if error:
                 tooltip = _t("Строка {line}: {reason}").format(
@@ -238,6 +295,18 @@ class ImportDialog(QDialog):
             )
         )
         self.update_buttons()
+
+    def show_entry_info(self, item, column):
+        if column != INFO_COLUMN:
+            return
+        if not item.optional_fields:
+            QToolTip.showText(QCursor.pos(), item.toolTip(column), self.table)
+            return
+        dialog = CrsInfoDialog(item, self)
+        try:
+            dialog.exec()
+        finally:
+            dialog.deleteLater()
 
     def toggle_selected_marks(self):
         items = [

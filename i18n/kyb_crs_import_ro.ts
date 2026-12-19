@@ -218,5 +218,17 @@
       <source>Чтение CSV…</source>
       <translation>Se citește fișierul CSV…</translation>
     </message>
+    <message>
+      <source>Описание системы координат</source>
+      <translation>Descrierea sistemului de coordonate</translation>
+    </message>
+    <message>
+      <source>Показать описание</source>
+      <translation>Afișează descrierea</translation>
+    </message>
+    <message>
+      <source>Информация отсутствует</source>
+      <translation>Nu există informații disponibile</translation>
+    </message>
   </context>
 </TS>

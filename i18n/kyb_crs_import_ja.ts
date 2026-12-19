@@ -218,5 +218,17 @@
       <source>Чтение CSV…</source>
       <translation>CSV を読み込み中…</translation>
     </message>
+    <message>
+      <source>Описание системы координат</source>
+      <translation>座標参照系の説明</translation>
+    </message>
+    <message>
+      <source>Показать описание</source>
+      <translation>説明を表示</translation>
+    </message>
+    <message>
+      <source>Информация отсутствует</source>
+      <translation>情報がありません</translation>
+    </message>
   </context>
 </TS>

@@ -72,10 +72,10 @@ class ImportTests(unittest.TestCase):
         )
         return logic.to_wkt(crs, multiline=True)
 
-    def write_csv(self, rows, delimiter=";"):
+    def write_csv(self, rows, delimiter=";", extra_headers=()):
         with self.source.open("w", encoding="utf-8-sig", newline="") as stream:
             writer = csv.writer(stream, delimiter=delimiter)
-            writer.writerow(("FullName", "ShortName", "Epsg", "OgcWkt"))
+            writer.writerow(("FullName", "ShortName", "Epsg", "OgcWkt", *extra_headers))
             writer.writerows(rows)
 
     def test_multiline_and_fallback_name(self):
@@ -87,6 +87,66 @@ class ImportTests(unittest.TestCase):
         self.assertGreater(second.line, 3)
         self.assertFalse(first.validation_error())
         self.assertTrue(second.validation_error())
+
+    def test_optional_fields_and_information_column(self):
+        self.write_csv([
+            ("With & info", "", "200", self.custom_wkt, "1", " <b>literal</b> ", "first\nsecond", ""),
+            ("Without info", "", "100", self.custom_wkt, "2", " ", "", ""),
+        ], extra_headers=("iD", " Custom & label ", "Notes", "Empty"))
+        first, second = logic.read_entries(self.source)
+        self.assertEqual(first.optional_fields, (
+            ("Custom & label", "<b>literal</b>"), ("Notes", "first\nsecond"),
+        ))
+        self.assertEqual(second.optional_fields, ())
+
+        dialog = gui.ImportDialog()
+        self.addCleanup(dialog.close)
+        dialog.show()
+        dialog.load_file(self.source)
+        self.wait_for_dialog(dialog)
+        table = dialog.table
+        table.sortItems(1, Qt.SortOrder.AscendingOrder)
+
+        def click_info(row):
+            header = table.header()
+            x = header.sectionViewportPosition(gui.INFO_COLUMN) + 10
+            y = table.visualItemRect(table.topLevelItem(row)).center().y()
+            QTest.mouseClick(table.viewport(), Qt.MouseButton.LeftButton, pos=QPoint(x, y))
+
+        self.assertEqual(table.topLevelItem(0).toolTip(gui.INFO_COLUMN), "Информация отсутствует")
+        with patch.object(gui.QToolTip, "showText") as tooltip:
+            click_info(0)
+        self.assertEqual(tooltip.call_args.args[1], "Информация отсутствует")
+
+        captured = []
+
+        def capture(window):
+            document = window.browser.document()
+            columns = document.rootFrame().childFrames()[0]
+            captured.extend((columns.columns(), document.toPlainText()))
+
+        with patch.object(gui.CrsInfoDialog, "exec", new=capture):
+            click_info(1)
+        self.assertEqual(captured[0], 2)
+        for text in ("With & info", "Custom & label: <b>literal</b>", "Notes: first\nsecond"):
+            self.assertIn(text, captured[1])
+        self.assertNotIn("Empty", captured[1])
+        self.assertFalse(dialog.import_button.isEnabled())
+
+    def test_packaged_example_has_no_information(self):
+        entries = logic.read_entries(ROOT / "data" / "Example.csv")
+        self.assertTrue(entries)
+        self.assertTrue(all(not entry.optional_fields for entry in entries))
+
+    def test_gsk_optional_information_if_available(self):
+        source = ROOT / "data" / "GSK-2011_CRS.csv"
+        if not source.is_file():
+            self.skipTest("Local GSK-2011 CSV is not in the repository")
+        details = dict(logic.read_entries(source)[0].optional_fields)
+        self.assertEqual(details["Geodetic CRS"], "GSK-2011")
+        self.assertEqual(details["Data source"], "EPSG")
+        self.assertNotIn("Id", details)
+        self.assertNotIn("OgcWkt", details)
 
     def test_bad_structure(self):
         for data in (

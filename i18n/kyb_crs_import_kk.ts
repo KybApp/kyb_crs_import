@@ -218,5 +218,17 @@
       <source>Чтение CSV…</source>
       <translation>CSV оқылуда…</translation>
     </message>
+    <message>
+      <source>Описание системы координат</source>
+      <translation>Координаттар жүйесінің сипаттамасы</translation>
+    </message>
+    <message>
+      <source>Показать описание</source>
+      <translation>Сипаттаманы көрсету</translation>
+    </message>
+    <message>
+      <source>Информация отсутствует</source>
+      <translation>Ақпарат жоқ</translation>
+    </message>
   </context>
 </TS>

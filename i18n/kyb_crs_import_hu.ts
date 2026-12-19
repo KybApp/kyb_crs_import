@@ -218,5 +218,17 @@
       <source>Чтение CSV…</source>
       <translation>CSV olvasása…</translation>
     </message>
+    <message>
+      <source>Описание системы координат</source>
+      <translation>A vetületi rendszer leírása</translation>
+    </message>
+    <message>
+      <source>Показать описание</source>
+      <translation>Leírás megjelenítése</translation>
+    </message>
+    <message>
+      <source>Информация отсутствует</source>
+      <translation>Nincs elérhető információ</translation>
+    </message>
   </context>
 </TS>

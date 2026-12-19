@@ -218,5 +218,17 @@
       <source>Чтение CSV…</source>
       <translation>Lecture du CSV…</translation>
     </message>
+    <message>
+      <source>Описание системы координат</source>
+      <translation>Description du système de coordonnées</translation>
+    </message>
+    <message>
+      <source>Показать описание</source>
+      <translation>Afficher la description</translation>
+    </message>
+    <message>
+      <source>Информация отсутствует</source>
+      <translation>Aucune information disponible</translation>
+    </message>
   </context>
 </TS>
